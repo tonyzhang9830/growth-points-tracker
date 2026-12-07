@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>成长中心积分打卡助手</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --red: #e60012;
+    --orange: #ff6a3d;
+    --ink: #1c2333;
+    --muted: #6b7280;
+    --line: #e8eaf0;
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --green: #0e9f6e;
+    --green-bg: #e7f7f0;
+    --radius: 18px;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px 48px; }
+
+  /* ---------- Header ---------- */
+  header.hero {
+    background: linear-gradient(135deg, #c7000b 0%, var(--red) 55%, var(--orange) 100%);
+    color: #fff;
+    border-radius: 0 0 28px 28px;
+    padding: 28px 20px 22px;
+    margin: 0 -16px 18px;
+  }
+  header.hero h1 { font-size: 24px; letter-spacing: .5px; }
+  header.hero p.sub { opacity: .92; font-size: 13px; margin-top: 4px; }
+  .hero-stats { display: flex; gap: 12px; margin-top: 18px; }
+  .hero-stat {
+    flex: 1;
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 14px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+  .hero-stat .num { font-size: 26px; font-weight: 800; line-height: 1.1; }
+  .hero-stat .num small { font-size: 13px; font-weight: 600; opacity: .9; }
+  .hero-stat .lbl { font-size: 12px; opacity: .9; margin-top: 2px; }
+  .hero-stat.warn .num { color: #ffe08a; }
+  .today-line { font-size: 12.5px; opacity: .9; margin-top: 12px; }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 6px 24px rgba(20,30,60,.06);
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .card h2 { font-size: 17px; display: flex; align-items: baseline; gap: 8px; }
+  .card h2 .tag {
+    font-size: 11px; font-weight: 600; color: var(--red);
+    background: #fdecec; border-radius: 999px; padding: 2px 8px;
+  }
+  .card h2 .subtotal { margin-left: auto; font-size: 13px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .card h2 .subtotal b { color: var(--red); font-size: 15px; }
+  .hint { font-size: 12.5px; color: var(--muted); margin: 6px 0 4px; }
+
+  /* ---------- Progress ---------- */
+  .progress-big { font-size: 15px; margin: 12px 0 8px; }
+  .progress-big b { color: var(--red); }
+  .bar {
+    height: 12px; background: #eef1f6; border-radius: 999px; overflow: hidden;
+  }
+  .bar > div {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--red), var(--orange));
+    border-radius: 999px;
+    transition: width .45s ease;
+  }
+  .bar-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+  .tier {
+    border: 1.5px solid var(--line); border-radius: 12px; text-align: center;
+    padding: 8px 4px; font-size: 12px; color: var(--muted); background: #fafbfc;
+  }
+  .tier .amt { font-size: 15px; font-weight: 800; color: var(--ink); display: block; }
+  .tier.done { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+  .tier.done .amt { color: var(--green); }
+  .tier.next { border-color: var(--red); background: #fff2f2; color: var(--red); }
+  .tier.next .amt { color: var(--red); }
+  .tier .state { font-size: 11px; display: block; margin-top: 1px; }
+
+  /* ---------- Base points ---------- */
+  .base-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .base-row label { font-size: 14px; font-weight: 600; }
+  .base-row input {
+    width: 110px; font-size: 16px; font-weight: 700; text-align: center;
+    border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 6px;
+    color: var(--ink); background: #fbfcfe;
+  }
+  .base-row input:focus { outline: none; border-color: var(--red); }
+  .base-row .note { font-size: 12px; color: var(--muted); }
+
+  /* ---------- Task rows ---------- */
+  .task {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 13px 2px; border-bottom: 1px solid var(--line);
+  }
+  .task:last-child { border-bottom: none; padding-bottom: 2px; }
+  .task input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none;
+    width: 26px; height: 26px; flex: none; margin-top: 1px;
+    border: 2px solid #c9cfdb; border-radius: 8px; background: #fff;
+    cursor: pointer; position: relative; transition: all .15s ease;
+  }
+  .task input[type="checkbox"]:checked {
+    background: var(--green); border-color: var(--green);
+  }
+  .task input[type="checkbox"]:checked::after {
+    content: ""; position: absolute; left: 7px; top: 2px;
+    width: 6px; height: 12px;
+    border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
+  }
+  .task.done { background: linear-gradient(90deg, var(--green-bg), transparent 85%); border-radius: 10px; padding-left: 8px; padding-right: 8px; margin-left: -8px; margin-right: -8px; }
+  .task .body { flex: 1; min-width: 0; }
+  .task .name { font-size: 15px; font-weight: 600; }
+  .task .desc { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+  .task .go {
+    font-size: 12px; color: var(--red); text-decoration: none; font-weight: 600;
+    white-space: nowrap; padding: 4px 0;
+  }
+  .task .go:active { opacity: .6; }
+  .pts {
+    flex: none; font-size: 13px; font-weight: 800; color: var(--red);
+    background: #fdecec; border-radius: 999px; padding: 3px 9px; margin-top: 2px;
+    white-space: nowrap;
+  }
+  .task.done .pts { background: var(--green); color: #fff; }
+
+  /* ---------- Buttons / footer ---------- */
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  button.btn {
+    flex: 1; min-width: 120px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    border: 1.5px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 12px; padding: 11px 8px;
+  }
+  button.btn:active { background: #f1f3f8; }
+  button.btn.danger { color: var(--red); border-color: #f3c1c1; }
+  footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 20px; line-height: 1.7; }
+  footer a { color: var(--red); text-decoration: none; }
+
+  @media (max-width: 420px) {
+    header.hero h1 { font-size: 21px; }
+    .hero-stat .num { font-size: 22px; }
+    .tiers { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <h1>成长中心积分打卡助手</h1>
+    <p class="sub">华为云开发者成长中心 · 任务与积分跟踪</p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="num"><span id="totalPoints">0</span><small> 分</small></div>
+        <div class="lbl">累计总积分</div>
+      </div>
+      <div class="hero-stat">
+        <div class="num"><span id="todayScore">0</span><small> 分</small></div>
+        <div class="lbl">今日已得</div>
+      </div>
+      <div class="hero-stat warn">
+        <div class="num"><span id="daysLeft">--</span><small> 天</small></div>
+        <div class="lbl">积分到期剩余</div>
+      </div>
+    </div>
+    <p class="today-line" id="todayLine"></p>
+  </header>
+
+  <!-- 目标进度 -->
+  <section class="card" id="progressCard">
+    <h2>兑换进度 <span class="tag">代金券</span></h2>
+    <p class="progress-big" id="nextTierText"></p>
+    <div class="bar"><div id="progressFill"></div></div>
+    <div class="bar-labels"><span id="progressFrom">0 分</span><span id="progressTo"></span></div>
+    <div class="tiers" id="tierGrid"></div>
+    <div class="base-row">
+      <label for="baseInput">已有积分</label>
+      <input id="baseInput" type="number" min="0" step="1" inputmode="numeric" value="0">
+      <span class="note">填入成长中心首页显示的当前积分，进度按此计算</span>
+    </div>
+  </section>
+
+  <!-- 每日任务 -->
+  <section class="card">
+    <h2>每日任务 <span class="tag">每天 110 分</span> <span class="subtotal">今日已得 <b id="dailySubtotal">0</b> 分</span></h2>
+    <p class="hint">每天 0 点自动重置，勾选后当日得分实时合计。</p>
+    <div id="dailyList"></div>
+  </section>
+
+  <!-- 每周任务 -->
+  <section class="card">
+    <h2>每周任务 <span class="tag">每周 270 分</span> <span class="subtotal">本周已得 <b id="weeklySubtotal">0</b> 分</span></h2>
+    <p class="hint">每周一自动重置，勾选后本周得分实时合计。</p>
+    <div id="weeklyList"></div>
+  </section>
+
+  <!-- 其他任务 -->
+  <section class="card">
+    <h2>其他任务 <span class="tag">一次性 / 每月</span> <span class="subtotal">已得 <b id="extraSubtotal">0</b> 分</span></h2>
+    <p class="hint">一次性任务做完就不再出现；每月任务每月 1 号自动重置。</p>
+    <div id="extraList"></div>
+  </section>
+
+  <!-- 重置 -->
+  <section class="card">
+    <h2>数据管理</h2>
+    <p class="hint">记录保存在本机浏览器（localStorage）中，不会上传到任何服务器。手动重置会扣减对应已勾选任务在本应用内累计的分数。</p>
+    <div class="btn-row">
+      <button class="btn" id="resetDailyBtn" type="button">重置今日打卡</button>
+      <button class="btn" id="resetWeeklyBtn" type="button">重置本周打卡</button>
+      <button class="btn danger" id="resetAllBtn" type="button">清除全部数据</button>
+    </div>
+  </section>
+
+  <footer>
+    数据来源：<a href="https://grow.developer.huaweicloud.com/" target="_blank" rel="noopener">华为云开发者成长中心</a><br>
+    本工具仅用于个人记录，不与成长中心实时同步；任务与积分以成长中心页面为准。<br>
+    积分将于 2026-12-31 到期，请及时兑换。
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= 数据：与成长中心真实任务一致 ================= */
+  var GROWTH_CENTER = 'https://grow.developer.huaweicloud.com/';
+  var DAILY_TASKS = [
+    { id: 'checkin',        name: '每日签到',                   points: 10, link: GROWTH_CENTER, desc: '在成长中心点击签到' },
+    { id: 'ai-case',        name: '体验 AI 云原生实践案例',     points: 30, link: 'https://aidevbp.developer.huaweicloud.com/', desc: '打开一个实践案例并体验' },
+    { id: 'devspace',       name: '体验 AI DevSpace',           points: 30, link: 'https://devstation.developer.huaweicloud.com/aidevspace', desc: '进入 DevSpace 完成一次体验' },
+    { id: 'harmony-browse', name: '每日浏览一个鸿蒙案例',       points: 10, link: 'https://harmonybp.developer.huaweicloud.com/', desc: '打开任意鸿蒙案例详情页浏览' },
+    { id: 'harmony-star',   name: 'Star 一个鸿蒙案例代码仓',    points: 30, link: 'https://harmonybp.developer.huaweicloud.com/', desc: '绑定 AtomGit 账号后 Star 案例代码仓' }
+  ];
+  var WEEKLY_TASKS = [
+    { id: 'issue-ai',        name: '给 AI 云原生开发实践中心提 Issue',        points: 60,  link: 'https://aidevbp.developer.huaweicloud.com/', desc: '提交一条真实的使用反馈' },
+    { id: 'star-agent',      name: '每周 Star 一个 Agent 开发实践中心代码仓',  points: 50,  link: 'https://hands-on-agent.developer.huaweicloud.com/', desc: 'Star 一个 Agent 实践中心代码仓' },
+    { id: 'issue-agent',     name: '每周给 Agent 开发实践中心代码仓提 Issue',  points: 60,  link: 'https://hands-on-agent.developer.huaweicloud.com/', desc: '提交一条真实的使用反馈' },
+    { id: 'harmony-practice',name: '每周实践一次鸿蒙案例',                    points: 100, link: 'https://harmonybp.developer.huaweicloud.com/', desc: '动手完成一次鸿蒙案例实践' }
+  ];
+  var EXTRA_TASKS = [
+    { id: 'grape',   kind: '一次性', name: 'Star 开源项目 Grape 代码仓',        points: 50,  link: 'https://github.com/grape-dev/grape', desc: '一次性任务：绑定 GitHub 账号后 Star Grape' },
+    { id: 'publish', kind: '每月',   name: '在开发者作品展示馆发布作品',        points: 200, link: 'https://gallery.developer.huaweicloud.com/gallery/submit-guide', desc: '每月任务：发布一个自己的真实作品' }
+  ];
+  var TIERS = [
+    { amount: 5,   points: 50 },
+    { amount: 10,  points: 100 },
+    { amount: 20,  points: 200 },
+    { amount: 50,  points: 500 },
+    { amount: 100, points: 1000 },
+    { amount: 200, points: 2000 },
+    { amount: 500, points: 5000 }
+  ];
+  var EXPIRY = new Date(2026, 11, 31); // 2026-12-31（本地时间）
+  var STORE_KEY = 'growthPointsTrackerV1';
+
+  /* ================= 工具函数 ================= */
+  function todayStr(d) {
+    d = d || new Date();
+    var m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+  }
+  function isoWeekKey(d) {
+    var date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    var day = (date.getUTCDay() + 6) % 7; // 周一=0
+    date.setUTCDate(date.getUTCDate() - day + 3); // 本周四
+    var year = date.getUTCFullYear();
+    var firstThu = new Date(Date.UTC(year, 0, 4));
+    var fday = (firstThu.getUTCDay() + 6) % 7;
+    firstThu.setUTCDate(firstThu.getUTCDate() - fday + 3);
+    var week = 1 + Math.round((date - firstThu) / (7 * 864e5));
+    return year + '-W' + (week < 10 ? '0' + week : week);
+  }
+  function monthKey(d) {
+    return d.getFullYear() + '-' + (d.getMonth() + 1);
+  }
+  function daysUntilExpiry(now) {
+    now = now || new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((EXPIRY - today) / 864e5);
+  }
+
+  /* ================= 状态（localStorage，带降级） ================= */
+  var memStore = {};
+  function storeGet(k) {
+    try { return window.localStorage.getItem(k); }
+    catch (e) { return (k in memStore) ? memStore[k] : null; }
+  }
+  function storeSet(k, v) {
+    try { window.localStorage.setItem(k, v); }
+    catch (e) { memStore[k] = v; }
+  }
+  function storeRemove(k) {
+    try { window.localStorage.removeItem(k); }
+    catch (e) { delete memStore[k]; }
+  }
+
+  function freshState() {
+    var now = new Date();
+    return {
+      base: 0,            // 用户在成长中心已有的积分
+      earned: 0,          // 在本应用打卡累计获得的积分
+      daily:   { date: todayStr(now), done: {} },
+      weekly:  { week: isoWeekKey(now), done: {} },
+      monthly: { month: monthKey(now), done: {} },
+      once:    { done: {} }
+    };
+  }
+  function loadState() {
+    var raw = storeGet(STORE_KEY), s = null;
+    try { s = raw ? JSON.parse(raw) : null; } catch (e) { s = null; }
+    if (!s || typeof s !== 'object') return freshState();
+    if (typeof s.base !== 'number') s.base = 0;
+    if (typeof s.earned !== 'number') s.earned = 0;
+    if (!s.daily || typeof s.daily.done !== 'object') s.daily = { date: todayStr(), done: {} };
+    if (!s.weekly || typeof s.weekly.done !== 'object') s.weekly = { week: isoWeekKey(new Date()), done: {} };
+    if (!s.monthly || typeof s.monthly.done !== 'object') s.monthly = { month: monthKey(new Date()), done: {} };
+    if (!s.once || typeof s.once.done !== 'object') s.once = { done: {} };
+    // 按日期 / 周 / 月自动重置（只清勾选状态，已得积分保留）
+    var now = new Date();
+    if (s.daily.date !== todayStr(now)) s.daily = { date: todayStr(now), done: {} };
+    if (s.weekly.week !== isoWeekKey(now)) s.weekly = { week: isoWeekKey(now), done: {} };
+    if (s.monthly.month !== monthKey(now)) s.monthly = { month: monthKey(now), done: {} };
+    return s;
+  }
+  var state = loadState();
+  function save() { storeSet(STORE_KEY, JSON.stringify(state)); }
+
+  /* ================= 计算 ================= */
+  function sumDone(list, done) {
+    var t = 0;
+    list.forEach(function (task) { if (done[task.id]) t += task.points; });
+    return t;
+  }
+  function totalPoints() { return state.base + state.earned; }
+  function nextTier(total) {
+    for (var i = 0; i < TIERS.length; i++) {
+      if (TIERS[i].points > total) return TIERS[i];
+    }
+    return null;
+  }
+
+  /* ================= 渲染 ================= */
+  var $ = function (id) { return document.getElementById(id); };
+
+  function taskRow(task, group, checked) {
+    var row = document.createElement('div');
+    row.className = 'task' + (checked ? ' done' : '');
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!checked;
+    cb.setAttribute('aria-label', task.name);
+    cb.addEventListener('change', function () { onToggle(group, task, cb.checked); });
+    var body = document.createElement('div');
+    body.className = 'body';
+    var name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = task.name;
+    var desc = document.createElement('div');
+    desc.className = 'desc';
+    desc.textContent = task.desc;
+    body.appendChild(name);
+    body.appendChild(desc);
+    var pts = document.createElement('span');
+    pts.className = 'pts';
+    pts.textContent = '+' + task.points + ' 分';
+    var go = document.createElement('a');
+    go.className = 'go';
+    go.href = task.link;
+    go.target = '_blank';
+    go.rel = 'noopener';
+    go.textContent = '去完成 ›';
+    row.appendChild(cb);
+    row.appendChild(body);
+    row.appendChild(pts);
+    row.appendChild(go);
+    return row;
+  }
+
+  function renderLists() {
+    var dl = $('dailyList'); dl.innerHTML = '';
+    DAILY_TASKS.forEach(function (t) { dl.appendChild(taskRow(t, 'daily', state.daily.done[t.id])); });
+    var wl = $('weeklyList'); wl.innerHTML = '';
+    WEEKLY_TASKS.forEach(function (t) { wl.appendChild(taskRow(t, 'weekly', state.weekly.done[t.id])); });
+    var el = $('extraList'); el.innerHTML = '';
+    EXTRA_TASKS.forEach(function (t) {
+      var group = (t.kind === '每月') ? 'monthly' : 'once';
+      var done = (group === 'monthly') ? state.monthly.done[t.id] : state.once.done[t.id];
+      var row = taskRow(t, group, done);
+      var kindTag = document.createElement('span');
+      kindTag.style.cssText = 'font-size:11px;color:#6b7280;border:1px solid #e8eaf0;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px;';
+      kindTag.textContent = t.kind;
+      row.querySelector('.name').appendChild(kindTag);
+      el.appendChild(row);
+    });
+  }
+
+  function renderStats() {
+    var dailyScore = sumDone(DAILY_TASKS, state.daily.done);
+    var weeklyScore = sumDone(WEEKLY_TASKS, state.weekly.done);
+    var extraScore = 0;
+    EXTRA_TASKS.forEach(function (t) {
+      var done = (t.kind === '每月') ? state.monthly.done[t.id] : state.once.done[t.id];
+      if (done) extraScore += t.points;
+    });
+
+    var total = totalPoints();
+    $('totalPoints').textContent = total;
+    $('todayScore').textContent = dailyScore;
+    $('dailySubtotal').textContent = dailyScore;
+    $('weeklySubtotal').textContent = weeklyScore;
+    $('extraSubtotal').textContent = extraScore;
+
+    // 倒计时（按日历天数，与成长中心“剩 X 天”一致）
+    var left = daysUntilExpiry();
+    $('daysLeft').textContent = left > 0 ? left : 0;
+    var now = new Date();
+    var weekNo = isoWeekKey(now).slice(-2);
+    var weekday = ['日', '一', '二', '三', '四', '五', '六'][now.getDay()];
+    $('todayLine').textContent = '今天是 ' + now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() +
+      '日 星期' + weekday + ' · ' + now.getFullYear() + '年第 ' + parseInt(weekNo, 10) + ' 周' +
+      (left > 0 ? ' · 积分 2026-12-31 到期' : ' · 积分已到期');
+
+    // 进度
+    var nt = nextTier(total);
+    var fill = $('progressFill');
+    if (!nt) {
+      $('nextTierText').innerHTML = '已达成全部档位，<b>¥500 代金券</b>可兑换！';
+      fill.style.width = '100%';
+      $('progressFrom').textContent = total + ' 分';
+      $('progressTo').textContent = '5000 分 · 已满';
+    } else {
+      var prev = 0;
+      TIERS.forEach(function (t) { if (t.points <= total) prev = t.points; });
+      $('nextTierText').innerHTML = '下一档：<b>¥' + nt.amount + ' 代金券</b>（' + nt.points + ' 分），还差 <b>' +
+        (nt.points - total) + ' 分</b>';
+      fill.style.width = Math.min(100, Math.round((total / nt.points) * 100)) + '%';
+      $('progressFrom').textContent = total + ' 分';
+      $('progressTo').textContent = nt.points + ' 分 · ¥' + nt.amount + ' 券';
+    }
+
+    // 档位 chips
+    var grid = $('tierGrid');
+    grid.innerHTML = '';
+    TIERS.forEach(function (t) {
+      var chip = document.createElement('div');
+      var cls = 'tier';
+      var st = '';
+      if (total >= t.points) { cls += ' done'; st = '已达成'; }
+      else if (nt && t.points === nt.points) { cls += ' next'; st = '下一档'; }
+      else { st = t.points + ' 分'; }
+      chip.className = cls;
+      var amt = document.createElement('span');
+      amt.className = 'amt';
+      amt.textContent = '¥' + t.amount;
+      var stateEl = document.createElement('span');
+      stateEl.className = 'state';
+      stateEl.textContent = st;
+      chip.appendChild(amt);
+      chip.appendChild(stateEl);
+      grid.appendChild(chip);
+    });
+
+    var baseInput = $('baseInput');
+    if (document.activeElement !== baseInput) baseInput.value = state.base;
+  }
+
+  function render() { renderLists(); renderStats(); save(); }
+
+  /* ================= 交互 ================= */
+  function onToggle(group, task, checked) {
+    var done;
+    if (group === 'daily') done = state.daily.done;
+    else if (group === 'weekly') done = state.weekly.done;
+    else if (group === 'monthly') done = state.monthly.done;
+    else done = state.once.done;
+    if (checked) {
+      if (!done[task.id]) { done[task.id] = true; state.earned += task.points; }
+    } else {
+      if (done[task.id]) { delete done[task.id]; state.earned -= task.points; }
+    }
+    if (state.earned < 0) state.earned = 0;
+    render();
+  }
+
+  function resetGroup(group, list) {
+    var done;
+    if (group === 'daily') done = state.daily.done;
+    else done = state.weekly.done;
+    var back = 0;
+    list.forEach(function (t) { if (done[t.id]) back += t.points; });
+    Object.keys(done).forEach(function (k) { delete done[k]; });
+    state.earned = Math.max(0, state.earned - back);
+    render();
+  }
+
+  $('baseInput').addEventListener('change', function () {
+    var v = parseInt($('baseInput').value, 10);
+    if (isNaN(v) || v < 0) v = 0;
+    state.base = v;
+    render();
+  });
+  $('resetDailyBtn').addEventListener('click', function () {
+    if (window.confirm('确定要重置今日打卡吗？今日已勾选任务的分数将从累计中扣减。')) resetGroup('daily', DAILY_TASKS);
+  });
+  $('resetWeeklyBtn').addEventListener('click', function () {
+    if (window.confirm('确定要重置本周打卡吗？本周已勾选任务的分数将从累计中扣减。')) resetGroup('weekly', WEEKLY_TASKS);
+  });
+  $('resetAllBtn').addEventListener('click', function () {
+    if (window.confirm('确定要清除全部数据吗？已有积分、累计分数和所有打卡记录都会清空，此操作不可恢复。')) {
+      storeRemove(STORE_KEY);
+      state = freshState();
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
